@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Test stub: prints "<file>.probe" (key=value lines) for the probed file.
+printf 'ffprobe %s\n' "$*" >>"${STUB_LOG:-/dev/null}"
+file=${!#}
+if [[ -f "$file.probe" ]]; then
+  cat "$file.probe"
+else
+  exit 1
+fi

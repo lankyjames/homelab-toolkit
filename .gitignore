@@ -1,0 +1,23 @@
+# Secrets and local configuration
+.env
+*.env
+!*.env.example
+!.env.example
+
+# Stack runtime data
+stacks/*/data/
+stacks/vaultwarden-caddy/vw-data/
+stacks/vaultwarden-caddy/caddy_data/
+stacks/vaultwarden-caddy/caddy_config/
+
+# Python
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.venv/
+
+# Editors and OS
+.vscode/
+.idea/
+*.swp
+.DS_Store

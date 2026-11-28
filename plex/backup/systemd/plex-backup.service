@@ -1,0 +1,14 @@
+[Unit]
+Description=Snapshot backup of Plex Media Server data
+After=local-fs.target
+# Adjust if PLEX_BACKUP_ROOT is changed.
+RequiresMountsFor=/mnt/backup
+
+[Service]
+Type=oneshot
+# Optional overrides (PLEX_BACKUP_ROOT, PLEX_BACKUP_LABEL, PLEX_BACKUP_RETAIN, ...).
+EnvironmentFile=-/etc/default/plex-backup
+ExecStart=/usr/local/sbin/plex-backup
+TimeoutStartSec=infinity
+Nice=10
+IOSchedulingClass=idle

@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Test stub: records calls only.
+printf 'apt-get %s\n' "$*" >>"${STUB_LOG:-/dev/null}"

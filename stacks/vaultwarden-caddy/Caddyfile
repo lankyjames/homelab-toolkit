@@ -1,0 +1,62 @@
+# Caddyfile: Vaultwarden (and optional extra sites) with ACME DNS-01.
+#
+# {$VAR} values are substituted from the container environment (see
+# compose.yaml and .env) before the Caddyfile is parsed; {env.VAR} is read at
+# runtime, which keeps the API token out of the adapted config output.
+#
+# The DNS-01 configuration follows the pattern in the Caddy documentation
+# (Automatic HTTPS, "DNS challenge", and the tls directive's "dns" option).
+
+{
+	email {$ACME_EMAIL}
+}
+
+# TLS via DNS-01. Propagation settings help with providers whose
+# authoritative servers are slow to publish new TXT records.
+(dns_tls) {
+	tls {
+		dns {$ACME_DNS_PROVIDER} {env.ACME_DNS_API_TOKEN}
+		propagation_delay 120s
+		propagation_timeout 300s
+	}
+}
+
+# Per-site access log with rotation: import site_log <name>
+(site_log) {
+	log {
+		output file /data/logs/{args[0]}.access.log {
+			roll_size 10MiB
+			roll_keep 10
+		}
+	}
+}
+
+# Answer 403 to clients outside LAN_CIDRS. Imported by the Vaultwarden site
+# below; add "import lan_only" to any other site block that should stay private.
+(lan_only) {
+	@not_lan not remote_ip {$LAN_CIDRS}
+	respond @not_lan "Forbidden" 403
+}
+
+{$VAULT_DOMAIN} {
+	import dns_tls
+	import site_log vaultwarden
+	# LAN-only by default. Remove this line only if the vault must be reachable
+	# from outside LAN_CIDRS, and read the README security notes first.
+	import lan_only
+	encode zstd gzip
+
+	# Vaultwarden 1.29+ serves WebSocket notifications on its main port, so a
+	# single upstream covers the web vault, the API and live sync.
+	reverse_proxy vaultwarden:80
+}
+
+# Additional sites on the same host follow the same pattern. The upstream
+# container must join the proxy network. Example for a Forgejo instance:
+#
+# git.example.com {
+# 	import dns_tls
+# 	import site_log forgejo
+# 	encode zstd gzip
+# 	reverse_proxy forgejo:3000
+# }

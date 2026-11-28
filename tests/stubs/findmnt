@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Test stub: prints the filesystem label from $FAKE_FS_LABEL.
+printf 'findmnt %s\n' "$*" >>"${STUB_LOG:-/dev/null}"
+printf '%s\n' "${FAKE_FS_LABEL-plex-backup}"

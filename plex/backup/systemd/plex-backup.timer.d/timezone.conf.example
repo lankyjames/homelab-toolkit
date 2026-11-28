@@ -1,0 +1,6 @@
+# Optional drop-in: run the timer in a specific time zone instead of the
+# system time zone. Copy to /etc/systemd/system/plex-backup.timer.d/timezone.conf
+# and replace the zone with your own (see: timedatectl list-timezones).
+[Timer]
+OnCalendar=
+OnCalendar=*-*-* 03:30:00 UTC

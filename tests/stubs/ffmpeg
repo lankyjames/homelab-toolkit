@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Test stub: records the call. Verification runs ("-f null -") exit with
+# $FAKE_FFMPEG_VERIFY_RC; encodes write a small file to the last argument or
+# exit with $FAKE_FFMPEG_ENCODE_RC.
+printf 'ffmpeg %s\n' "$*" >>"${STUB_LOG:-/dev/null}"
+out=${!#}
+if [[ $out == - ]]; then
+  exit "${FAKE_FFMPEG_VERIFY_RC:-0}"
+fi
+if [[ ${FAKE_FFMPEG_ENCODE_RC:-0} -ne 0 ]]; then
+  printf 'partial' >"$out"
+  exit "$FAKE_FFMPEG_ENCODE_RC"
+fi
+printf 'fake hevc output\n' >"$out"

@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Test stub: records calls; keeps a fake unit state in $FAKE_SYSTEMCTL_STATE.
+set -u
+printf 'systemctl %s\n' "$*" >>"${STUB_LOG:-/dev/null}"
+state_file=${FAKE_SYSTEMCTL_STATE:-/nonexistent/state}
+case ${1:-} in
+  is-active)
+    [[ -f $state_file && $(<"$state_file") == active ]]
+    ;;
+  stop) echo inactive >"$state_file" ;;
+  start) echo active >"$state_file" ;;
+  *) exit 0 ;;
+esac

@@ -1,0 +1,53 @@
+---
+# Vaultwarden behind Caddy with automatic HTTPS via the ACME DNS-01 challenge.
+# DNS-01 proves domain control by creating a TXT record through your DNS
+# provider's API, so certificates are issued even when the host is only
+# reachable on the LAN and no ports are forwarded from the internet.
+#
+# Copy .env.example to .env and edit it before the first start.
+
+name: vaultwarden-caddy
+
+services:
+  vaultwarden:
+    image: docker.io/vaultwarden/server:${VAULTWARDEN_TAG:?set VAULTWARDEN_TAG in .env}
+    restart: unless-stopped
+    environment:
+      DOMAIN: https://${VAULT_DOMAIN:?set VAULT_DOMAIN in .env}
+      SIGNUPS_ALLOWED: ${VW_SIGNUPS_ALLOWED:-false}
+    volumes:
+      - ./vw-data:/data
+    networks:
+      - proxy
+
+  caddy:
+    build:
+      context: .
+      args:
+        CADDY_VERSION: ${CADDY_VERSION:-2.10}
+        CADDY_DNS_MODULE: ${CADDY_DNS_MODULE:?set CADDY_DNS_MODULE in .env}
+    image: local/caddy-dns:${CADDY_VERSION:-2.10}
+    restart: unless-stopped
+    ports:
+      - "${HTTP_BIND:-0.0.0.0}:80:80"
+      - "${HTTPS_BIND:-0.0.0.0}:443:443"
+    environment:
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+      ACME_DNS_PROVIDER: ${ACME_DNS_PROVIDER:?set ACME_DNS_PROVIDER in .env}
+      ACME_DNS_API_TOKEN: ${ACME_DNS_API_TOKEN:?set ACME_DNS_API_TOKEN in .env}
+      VAULT_DOMAIN: ${VAULT_DOMAIN}
+      LAN_CIDRS: ${LAN_CIDRS:-private_ranges}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy_data:/data
+      - ./caddy_config:/config
+    depends_on:
+      - vaultwarden
+    networks:
+      - proxy
+
+networks:
+  proxy:
+    # Other stacks (for example a Forgejo stack) can join this network as
+    # "external" so Caddy reaches them by container name.
+    name: ${PROXY_NETWORK_NAME:-proxy}

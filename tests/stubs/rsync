@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Test stub: records the call, then emulates "rsync -a SRC/ DEST/" with cp -a,
+# copying only top-level entries that are not matched by --exclude=/NAME/.
+# Exit code can be forced with $FAKE_RSYNC_RC.
+set -eu
+shopt -s nullglob dotglob
+printf 'rsync %s\n' "$*" >>"${STUB_LOG:-/dev/null}"
+if [[ ${FAKE_RSYNC_RC:-0} -ne 0 ]]; then
+  exit "$FAKE_RSYNC_RC"
+fi
+excludes=" "
+paths=()
+for arg in "$@"; do
+  case $arg in
+    --exclude=*)
+      ex=${arg#--exclude=}
+      ex=${ex#/}
+      excludes+="${ex%/} "
+      ;;
+    -*) ;;
+    *) paths+=("$arg") ;;
+  esac
+done
+src=${paths[-2]%/}
+dest=${paths[-1]%/}
+mkdir -p "$dest"
+for entry in "$src"/*; do
+  name=${entry##*/}
+  [[ $excludes == *" $name "* ]] && continue
+  cp -a "$entry" "$dest/"
+done

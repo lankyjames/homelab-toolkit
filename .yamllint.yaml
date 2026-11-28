@@ -1,0 +1,9 @@
+---
+extends: relaxed
+
+rules:
+  line-length:
+    max: 120
+  truthy:
+    # GitHub Actions uses the key "on".
+    check-keys: false

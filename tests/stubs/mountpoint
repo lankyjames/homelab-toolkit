@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Test stub: exit code chosen by $FAKE_MOUNTPOINT_RC (default: mounted).
+printf 'mountpoint %s\n' "$*" >>"${STUB_LOG:-/dev/null}"
+exit "${FAKE_MOUNTPOINT_RC:-0}"

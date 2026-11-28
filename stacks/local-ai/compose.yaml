@@ -1,0 +1,70 @@
+---
+# Local AI stack: Ollama (LLM runtime, NVIDIA GPU), Open WebUI (chat UI),
+# SearXNG (metasearch, JSON API) and Crawl4AI (page fetching/extraction).
+# All services share one network so they reach each other by service name,
+# e.g. http://ollama:11434, http://searxng:8080, http://crawl4ai:11235.
+#
+# Copy .env.example to .env and edit it before the first start.
+# See README.md in this folder for the full setup runbook.
+
+name: local-ai
+
+services:
+  ollama:
+    image: docker.io/ollama/ollama:${OLLAMA_TAG:?set OLLAMA_TAG in .env}
+    restart: unless-stopped
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${OLLAMA_PORT:-11434}:11434"
+    volumes:
+      - ${DATA_DIR:-./data}/ollama:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    networks:
+      - ai
+
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:${OPEN_WEBUI_TAG:?set OPEN_WEBUI_TAG in .env}
+    restart: unless-stopped
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${OPEN_WEBUI_PORT:-3000}:8080"
+    volumes:
+      - ${DATA_DIR:-./data}/open-webui:/app/backend/data
+    environment:
+      OLLAMA_BASE_URL: http://ollama:11434
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?set WEBUI_SECRET_KEY in .env}
+    depends_on:
+      - ollama
+    networks:
+      - ai
+
+  searxng:
+    image: docker.io/searxng/searxng:${SEARXNG_TAG:?set SEARXNG_TAG in .env}
+    restart: unless-stopped
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${SEARXNG_PORT:-8888}:8080"
+    volumes:
+      - ${DATA_DIR:-./data}/searxng/config:/etc/searxng
+      - ${DATA_DIR:-./data}/searxng/cache:/var/cache/searxng
+    environment:
+      SEARXNG_BASE_URL: ${SEARXNG_BASE_URL:-http://localhost:8888/}
+      SEARXNG_SECRET: ${SEARXNG_SECRET:?set SEARXNG_SECRET in .env}
+    networks:
+      - ai
+
+  crawl4ai:
+    image: docker.io/unclecode/crawl4ai:${CRAWL4AI_TAG:?set CRAWL4AI_TAG in .env}
+    restart: unless-stopped
+    shm_size: "1g"
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${CRAWL4AI_PORT:-11235}:11235"
+    networks:
+      - ai
+
+networks:
+  ai:
+    name: ${AI_NETWORK_NAME:-local-ai}

@@ -1,0 +1,12 @@
+# Tooling configuration only; this repository is not a Python package.
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests add the script folder to sys.path before importing it.
+"tests/*.py" = ["E402"]

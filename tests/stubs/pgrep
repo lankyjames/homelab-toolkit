@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Test stub: "process running" when $FAKE_PGREP_RC is 0 (default: not running).
+exit "${FAKE_PGREP_RC:-1}"
